@@ -755,6 +755,18 @@ class FormatTest < Minitest::Test
     refute(JSONSchemer.schema({ 'format' => 'date-time' }).valid?('1998-12-31 23:58:60Z'))
   end
 
+  def test_date_time_full_year_must_start_the_string
+    date_time_schema = JSONSchemer.schema({ 'format' => 'date-time' })
+    assert(date_time_schema.valid?('1985-04-12T23:20:50Z'))
+    refute(date_time_schema.valid?(' 1985-04-12T23:20:50Z'))
+    refute(date_time_schema.valid?("\n1985-04-12T23:20:50Z"))
+    refute(date_time_schema.valid?('-1985-04-12T23:20:50Z'))
+    date_schema = JSONSchemer.schema({ 'format' => 'date' })
+    assert(date_schema.valid?('1985-04-12'))
+    refute(date_schema.valid?(' 1985-04-12'))
+    refute(date_schema.valid?('-1985-04-12'))
+  end
+
   def test_hostname_trailing_dot
     refute(JSONSchemer.schema({ 'format' => 'hostname' }).valid?('example.'))
   end
