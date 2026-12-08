@@ -67,6 +67,7 @@ module JSONSchemer
       !instance.is_a?(String) || valid_regex?(instance)
     end
 
+    DATE_TIME_FULL_YEAR_REGEX = /\A\d{4}-/.freeze
     DATE_TIME_OFFSET_REGEX = /(Z|[\+\-]([01][0-9]|2[0-3]):[0-5][0-9])\z/i.freeze
     DATE_TIME_SEPARATOR_CHARACTER_CLASS = '[Tt\s]'
     HOUR_24_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}24:/.freeze
@@ -94,6 +95,8 @@ module JSONSchemer
       end
 
       def valid_date_time?(data)
+        # `DateTime.rfc3339` skips leading whitespace and accepts a negative year
+        return false unless DATE_TIME_FULL_YEAR_REGEX.match?(data)
         return false if HOUR_24_REGEX.match?(data)
         datetime = DateTime.rfc3339(data, Date::GREGORIAN)
         return false if LEAP_SECOND_REGEX.match?(data) && datetime.new_offset.strftime('%H:%M') != '23:59'
