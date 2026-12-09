@@ -33,7 +33,7 @@ module JSONSchemer
                                                                               #                 ; MAY be case-sensitive
                                                                               # IPv4-address-literal  = Snum 3("."  Snum)
       # using `valid_id?` to check ip addresses because it's complicated.     # IPv6-address-literal  = "IPv6:" IPv6-addr
-      ADDRESS_LITERAL = '\[(IPv6:(?<ipv6>[\h:]+)|(?<ipv4>[\d.]+))\]'          # address-literal = "[" ( IPv4-address-literal /
+      ADDRESS_LITERAL = '\[([Ii][Pp][Vv]6:(?<ipv6>[\h:]+)|(?<ipv4>[\d.]+))\]'          # address-literal = "[" ( IPv4-address-literal /
                                                                               #                 IPv6-address-literal /
                                                                               #                 General-address-literal ) "]"
                                                                               #                 ; See Section 4.1.3
