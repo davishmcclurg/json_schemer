@@ -777,4 +777,13 @@ class FormatTest < Minitest::Test
   def test_hostname_trailing_dot
     refute(JSONSchemer.schema({ 'format' => 'hostname' }).valid?('example.'))
   end
+
+  def test_ipv6_format_leading_compression_with_embedded_ipv4
+    ipv6_schema = JSONSchemer.schema({ 'format' => 'ipv6' })
+    assert(ipv6_schema.valid?('::1:2:3:4:5:1.2.3.4'))
+    assert(ipv6_schema.valid?('::ffff:192.168.0.1'))
+    refute(ipv6_schema.valid?('::1:2:3:4:5:192.168.0.01'))
+    refute(ipv6_schema.valid?('::1:2:3:4:5:6:1.2.3.4'))
+    refute(ipv6_schema.valid?('1:2:3:4:5:6:7:1.2.3.4'))
+  end
 end

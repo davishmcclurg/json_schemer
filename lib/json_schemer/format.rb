@@ -73,6 +73,7 @@ module JSONSchemer
     HOUR_24_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}24:/.freeze
     LEAP_SECOND_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}\d{2}:\d{2}:6/.freeze
     IP_REGEX = /\A[\h:.]+\z/.freeze
+    EMBEDDED_IPV4_REGEX = /:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\z/.freeze
     INVALID_QUERY_REGEX = /\s/.freeze
     IRI_ESCAPE_REGEX = /[^[:ascii:]]/
     UUID_REGEX = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
@@ -106,10 +107,33 @@ module JSONSchemer
       end
 
       def valid_ip?(data, family)
-        IPAddr.new(data, family)
+        begin
+          IPAddr.new(data, family)
+        rescue IPAddr::InvalidAddressError
+          # Ruby's IPAddr rejects a leading '::' followed by five groups and an
+          # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
+          # valid. Retry with the embedded IPv4 address written as two hextets.
+          rewritten = family == Socket::AF_INET6 ? rewrite_embedded_ipv4(data) : nil
+          return false unless rewritten
+          begin
+            IPAddr.new(rewritten, family)
+          rescue IPAddr::Error
+            return false
+          end
+        rescue IPAddr::Error
+          return false
+        end
         IP_REGEX.match?(data)
-      rescue IPAddr::Error
-        false
+      end
+
+      def rewrite_embedded_ipv4(data)
+        match = EMBEDDED_IPV4_REGEX.match(data)
+        return nil unless match
+        octets = match.captures
+        return nil unless octets.all? { |octet| octet.match?(/\A(?:0|[1-9]\d{0,2})\z/) && octet.to_i <= 255 }
+        high = (octets[0].to_i << 8) | octets[1].to_i
+        low = (octets[2].to_i << 8) | octets[3].to_i
+        data[0...match.begin(0)] + ':' + high.to_s(16) + ':' + low.to_s(16)
       end
 
       def parse_uri_scheme(data)
