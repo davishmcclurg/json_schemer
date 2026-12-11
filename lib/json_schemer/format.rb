@@ -73,6 +73,22 @@ module JSONSchemer
     HOUR_24_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}24:/.freeze
     LEAP_SECOND_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}\d{2}:\d{2}:6/.freeze
     IP_REGEX = /\A[\h:.]+\z/.freeze
+    # Regexp used by Ruby's IPAddr for parsing compressed IPv6 addresses
+    # https://github.com/ruby/ipaddr/blob/a56af9a5bfa0e3ff9adc3b8de83a69f7dd54df3d/lib/ipaddr.rb#L73-L86
+    IPV6_ADDRLIKE_COMPRESSED_REGEX = %r{
+      \A
+      ( (?: (?: [\da-f]{1,4} : )* [\da-f]{1,4} )? )
+      ::
+      ( (?:
+        ( (?: [\da-f]{1,4} : )* )
+        (?:
+          [\da-f]{1,4}
+        |
+          (\d+) \. (\d+) \. (\d+) \. (\d+)
+        )
+      )? )
+      \z
+    }xi.freeze
     INVALID_QUERY_REGEX = /\s/.freeze
     IRI_ESCAPE_REGEX = /[^[:ascii:]]/
     UUID_REGEX = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
@@ -106,8 +122,27 @@ module JSONSchemer
       end
 
       def valid_ip?(data, family)
-        IPAddr.new(data, family)
+        begin
+          IPAddr.new(data, family)
+        rescue IPAddr::InvalidAddressError
+          # Ruby's IPAddr rejects a leading '::' followed by five groups and an
+          # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
+          # valid. Check the IPv6 and embedded IPv4 parts separately.
+          raise unless family == Socket::AF_INET6
+          raise unless valid_ipv6_with_leading_compression_and_embedded_ipv4?(data)
+        end
         IP_REGEX.match?(data)
+      rescue IPAddr::Error
+        false
+      end
+
+      # https://github.com/ruby/ipaddr/pull/136
+      def valid_ipv6_with_leading_compression_and_embedded_ipv4?(data)
+        return false unless match = IPV6_ADDRLIKE_COMPRESSED_REGEX.match(data)
+        return false unless match[4] && match[1].empty?
+        IPAddr.new('::' + match[3] + '0:0', Socket::AF_INET6)
+        IPAddr.new(match[4, 4].join('.'), Socket::AF_INET)
+        true
       rescue IPAddr::Error
         false
       end
