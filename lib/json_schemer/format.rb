@@ -73,7 +73,22 @@ module JSONSchemer
     HOUR_24_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}24:/.freeze
     LEAP_SECOND_REGEX = /#{DATE_TIME_SEPARATOR_CHARACTER_CLASS}\d{2}:\d{2}:6/.freeze
     IP_REGEX = /\A[\h:.]+\z/.freeze
-    EMBEDDED_IPV4_REGEX = /:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\z/.freeze
+    # Regexp used by Ruby's IPAddr for parsing compressed IPv6 addresses
+    # https://github.com/ruby/ipaddr/blob/a56af9a5bfa0e3ff9adc3b8de83a69f7dd54df3d/lib/ipaddr.rb#L73-L86
+    IPV6_ADDRLIKE_COMPRESSED_REGEX = %r{
+      \A
+      ( (?: (?: [\da-f]{1,4} : )* [\da-f]{1,4} )? )
+      ::
+      ( (?:
+        ( (?: [\da-f]{1,4} : )* )
+        (?:
+          [\da-f]{1,4}
+        |
+          (\d+) \. (\d+) \. (\d+) \. (\d+)
+        )
+      )? )
+      \z
+    }xi.freeze
     INVALID_QUERY_REGEX = /\s/.freeze
     IRI_ESCAPE_REGEX = /[^[:ascii:]]/
     UUID_REGEX = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
@@ -108,17 +123,14 @@ module JSONSchemer
 
       def valid_ip?(data, family)
         begin
-          IPAddr.new(data, family)
-        rescue IPAddr::InvalidAddressError
-          # Ruby's IPAddr rejects a leading '::' followed by five groups and an
-          # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
-          # valid. Retry with the embedded IPv4 address written as two hextets.
-          rewritten = family == Socket::AF_INET6 ? rewrite_embedded_ipv4(data) : nil
-          return false unless rewritten
           begin
-            IPAddr.new(rewritten, family)
-          rescue IPAddr::Error
-            return false
+            IPAddr.new(data, family)
+          rescue IPAddr::InvalidAddressError
+            # Ruby's IPAddr rejects a leading '::' followed by five groups and an
+            # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
+            # valid. Check the IPv6 and embedded IPv4 parts separately.
+            raise unless family == Socket::AF_INET6
+            return false unless valid_ipv6_with_embedded_ipv4?(data)
           end
         rescue IPAddr::Error
           return false
@@ -126,14 +138,17 @@ module JSONSchemer
         IP_REGEX.match?(data)
       end
 
-      def rewrite_embedded_ipv4(data)
-        match = EMBEDDED_IPV4_REGEX.match(data)
-        return nil unless match
-        octets = match.captures
-        return nil unless octets.all? { |octet| octet.match?(/\A(?:0|[1-9]\d{0,2})\z/) && octet.to_i <= 255 }
-        high = (octets[0].to_i << 8) | octets[1].to_i
-        low = (octets[2].to_i << 8) | octets[3].to_i
-        data[0...match.begin(0)] + ':' + high.to_s(16) + ':' + low.to_s(16)
+      def valid_ipv6_with_embedded_ipv4?(data)
+        match = IPV6_ADDRLIKE_COMPRESSED_REGEX.match(data)
+        return false unless match && match[4]
+        # A leading '::' adds a colon without adding a group.
+        return false unless data.count(':') <= (match[1].empty? ? 7 : 6)
+        begin
+          IPAddr.new(match.captures[3, 4].join('.'), Socket::AF_INET)
+        rescue IPAddr::Error
+          return false
+        end
+        true
       end
 
       def parse_uri_scheme(data)
