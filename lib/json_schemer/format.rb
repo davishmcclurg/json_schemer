@@ -123,32 +123,28 @@ module JSONSchemer
 
       def valid_ip?(data, family)
         begin
-          begin
-            IPAddr.new(data, family)
-          rescue IPAddr::InvalidAddressError
-            # Ruby's IPAddr rejects a leading '::' followed by five groups and an
-            # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
-            # valid. Check the IPv6 and embedded IPv4 parts separately.
-            raise unless family == Socket::AF_INET6
-            return false unless valid_ipv6_with_embedded_ipv4?(data)
-          end
-        rescue IPAddr::Error
-          return false
+          IPAddr.new(data, family)
+        rescue IPAddr::InvalidAddressError
+          # Ruby's IPAddr rejects a leading '::' followed by five groups and an
+          # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
+          # valid. Check the IPv6 and embedded IPv4 parts separately.
+          raise unless family == Socket::AF_INET6
+          raise unless valid_ipv6_with_leading_compression_and_embedded_ipv4?(data)
         end
         IP_REGEX.match?(data)
+      rescue IPAddr::Error
+        false
       end
 
-      def valid_ipv6_with_embedded_ipv4?(data)
-        match = IPV6_ADDRLIKE_COMPRESSED_REGEX.match(data)
-        return false unless match && match[4]
-        # A leading '::' adds a colon without adding a group.
-        return false unless data.count(':') <= (match[1].empty? ? 7 : 6)
-        begin
-          IPAddr.new(match.captures[3, 4].join('.'), Socket::AF_INET)
-        rescue IPAddr::Error
-          return false
-        end
+      # https://github.com/ruby/ipaddr/pull/136
+      def valid_ipv6_with_leading_compression_and_embedded_ipv4?(data)
+        return false unless match = IPV6_ADDRLIKE_COMPRESSED_REGEX.match(data)
+        return false unless match[4] && match[1].empty?
+        IPAddr.new('::' + match[3] + '0:0', Socket::AF_INET6)
+        IPAddr.new(match[4, 4].join('.'), Socket::AF_INET)
         true
+      rescue IPAddr::Error
+        false
       end
 
       def parse_uri_scheme(data)
