@@ -29,9 +29,12 @@ module JSONSchemer
         :bol => '\A',
         :eol => '\z'
       },
+      :meta => {
+        :dot => '[^\n\r\u2028\u2029]'
+      },
       :type => {
-        :space => '[\t\r\n\f\v\uFEFF\u2029\p{Zs}]',
-        :nonspace => '[^\t\r\n\f\v\uFEFF\u2029\p{Zs}]'
+        :space => '[\t\r\n\f\v\uFEFF\u2028\u2029\p{Zs}]',
+        :nonspace => '[^\t\r\n\f\v\uFEFF\u2028\u2029\p{Zs}]'
       }
     }.freeze
 
