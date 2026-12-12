@@ -13,9 +13,7 @@ Gem::Specification.new do |spec|
   spec.homepage      = "https://github.com/davishmcclurg/json_schemer"
   spec.license       = "MIT"
 
-  spec.files         = `git ls-files -z`.split("\x0").reject do |f|
-    f.match(%r{^(test|spec|features|JSON-Schema-Test-Suite)/})
-  end
+  spec.files         = `git ls-files -z lib exe CHANGELOG.md LICENSE.txt README.md`.split("\x0")
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
