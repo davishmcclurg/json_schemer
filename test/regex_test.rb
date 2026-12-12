@@ -25,6 +25,27 @@ class RegexTest < Minitest::Test
     refute(schema.valid?("bar\nfoo\nbar"))
   end
 
+  def test_ecma_line_terminators
+    schema = JSONSchemer.schema({ 'pattern' => '^\s$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?("\u2028"))
+    assert(schema.valid?("\u2029"))
+    schema = JSONSchemer.schema({ 'pattern' => '^\S$' }, :regexp_resolver => 'ecma')
+    refute(schema.valid?("\u2028"))
+    refute(schema.valid?("\u2029"))
+    schema = JSONSchemer.schema({ 'pattern' => '^[\s]$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?("\u2028"))
+
+    schema = JSONSchemer.schema({ 'pattern' => '^.$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?('a'))
+    refute(schema.valid?("\n"))
+    refute(schema.valid?("\r"))
+    refute(schema.valid?("\u2028"))
+    refute(schema.valid?("\u2029"))
+    schema = JSONSchemer.schema({ 'pattern' => '^[.]$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?('.'))
+    refute(schema.valid?('a'))
+  end
+
   def test_it_handles_regexp_resolver
     new_regexp_class = Class.new do
       def self.counts
