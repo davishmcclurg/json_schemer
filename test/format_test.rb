@@ -51,6 +51,22 @@ class FormatTest < Minitest::Test
     refute(schema.valid?('mailto:sp ce@example.com'))
   end
 
+  def test_uri_reference_network_path_authority
+    %w[uri-reference iri-reference].each do |format|
+      schema = JSONSchemer.schema({ 'format' => format })
+      assert(schema.valid?('//example.com/p'))
+      assert(schema.valid?('//example.com:80/p'))
+      assert(schema.valid?('//user@example.com:/p'))
+      assert(schema.valid?('//:80//p'))
+      assert(schema.valid?('//'))
+      assert(schema.valid?('//?q'))
+      assert(schema.valid?('///p'))
+      assert(schema.valid?('////p'))
+      refute(schema.valid?('//example.com:abc/p'))
+      refute(schema.valid?('//a@b@example.com/'))
+      refute(schema.valid?('//example.com:80:80'))
+    end
+  end
   def test_it_allows_false_custom_format
     schema = JSONSchemer.schema(
       {

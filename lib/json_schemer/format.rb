@@ -148,9 +148,13 @@ module JSONSchemer
       end
 
       def parse_uri_scheme(data)
-        scheme, _userinfo, _host, _port, _registry, _path, opaque, query, _fragment = ::URI::RFC3986_PARSER.split(data)
+        scheme, userinfo, host, port, _registry, path, opaque, query, _fragment = ::URI::RFC3986_PARSER.split(data)
         # ::URI::RFC3986_PARSER.parse allows spaces in these and I don't think it should
-        raise ::URI::InvalidURIError if INVALID_QUERY_REGEX.match?(query) || INVALID_QUERY_REGEX.match?(opaque)
+        invalid = INVALID_QUERY_REGEX.match?(query) || INVALID_QUERY_REGEX.match?(opaque)
+        # Since uri 0.13, ::URI::RFC3986_PARSER.split parses a relative reference with an invalid authority (eg,
+        # `//example.com:abc/`) as a path, but a relative path can't start with `//` unless it follows an empty authority
+        invalid ||= !scheme && !userinfo && !host && !port && path.start_with?('//') && !data.start_with?('////')
+        raise ::URI::InvalidURIError if invalid
         scheme
       end
 
