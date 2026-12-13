@@ -18,19 +18,18 @@ class JSONSchemaTestSuiteTest < Minitest::Test
     'draft4' => 4
   }
 
-  # OUTPUT_SCHEMAS = OUTPUT_DRAFTS.each_with_object({}) do |(draft, _meta_schema), out|
-  #   out[draft] = JSON.parse(Pathname.new(__dir__).join('..', 'JSON-Schema-Test-Suite', 'output-tests', draft, 'output-schema.json').read)
-  # end
-  # OUTPUT_SCHEMAS_BY_BASE_URI = OUTPUT_SCHEMAS.each_value.each_with_object({}) do |output_schema, out|
-  #   out[URI(output_schema.fetch('$id'))] = output_schema
-  # end
-  # OUTPUT_SCHEMERS_BY_DRAFT_AND_OUTPUT_FORMAT = OUTPUT_SCHEMAS.transform_values do |output_schema|
-  #   output_schema = output_schema.dup
-  #   output_schema.delete('anyOf')
-  #   %w[flag basic detailed verbose].each_with_object({}) do |output_format, out|
-  #     out[output_format] = JSONSchemer.schema(output_schema.merge('$ref' => "#/$defs/#{output_format}"), :regexp_resolver => 'ecma')
-  #   end
-  # end
+  OUTPUT_SCHEMAS = OUTPUT_DRAFTS.each_with_object({}) do |(draft, _meta_schema), out|
+    out[draft] = JSON.parse(Pathname.new(__dir__).join('schemas', 'output', "#{draft}.json").read)
+  end
+  OUTPUT_SCHEMAS_BY_BASE_URI = OUTPUT_SCHEMAS.each_value.each_with_object({}) do |output_schema, out|
+    out[URI(output_schema.fetch('$id'))] = output_schema
+  end
+  OUTPUT_SCHEMERS_BY_DRAFT_AND_OUTPUT_FORMAT = OUTPUT_SCHEMAS.transform_values do |output_schema|
+    output_schema = output_schema.dup
+    %w[flag basic detailed verbose].each_with_object({}) do |output_format, out|
+      out[output_format] = JSONSchemer.schema(output_schema.merge('$ref' => "#/$defs/#{output_format}"), :regexp_resolver => 'ecma')
+    end
+  end
 
   KNOWN_TAGS = ['format-assertion', 'format-annotation']
 
@@ -67,7 +66,7 @@ class JSONSchemaTestSuiteTest < Minitest::Test
 
   def test_json_schema_test_suite
     DRAFTS.each do |draft, meta_schema|
-      # output_schemers = OUTPUT_SCHEMERS_BY_DRAFT_AND_OUTPUT_FORMAT[draft]
+      output_schemers = OUTPUT_SCHEMERS_BY_DRAFT_AND_OUTPUT_FORMAT[draft]
 
       output = Dir["JSON-Schema-Test-Suite/validation/tests/**/*.json"].each_with_object({}) do |file, file_output|
         file_output[file] = JSON.parse(File.read(file)).fetch('tests').map do |defn|
@@ -133,10 +132,10 @@ class JSONSchemaTestSuiteTest < Minitest::Test
             assert_equal(valid, schemer.validate(data, :output_format => 'basic').fetch('valid'), message)
             assert_equal(valid, bundled_schemer.valid?(data), message)
 
-            # output_schemers&.each do |output_format, output_schemer|
-            #   output = schemer.validate(data, :output_format => output_format, :resolve_enumerators => true)
-            #   assert(output_schemer.valid?(output))
-            # end
+            output_schemers&.each do |output_format, output_schemer|
+              output = schemer.validate(data, :output_format => output_format, :resolve_enumerators => true)
+              assert(output_schemer.valid?(output))
+            end
 
             errors = schemer.validate(data, :output_format => 'classic').to_a
             bundled_errors = bundled_schemer.validate(data, :output_format => 'classic').to_a

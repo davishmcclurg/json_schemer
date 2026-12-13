@@ -29,6 +29,13 @@ module JSONSchemer
     CONTENT_MEDIA_TYPES = {
       'application/json' => ContentMediaType::JSON
     }
+    OUTPUT_FORMATS = {
+      'classic' => OutputFormat::Classic,
+      'flag' => OutputFormat::Flag,
+      'basic' => OutputFormat::Basic,
+      'detailed' => OutputFormat::Detailed,
+      'verbose' => OutputFormat::Verbose
+    }
     SCHEMA = {
       '$schema' => 'https://json-schema.org/draft/2020-12/schema',
       '$id' => 'https://json-schema.org/draft/2020-12/schema',

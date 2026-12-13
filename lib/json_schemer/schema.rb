@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 module JSONSchemer
   class Schema
-    Context = Struct.new(:instance, :dynamic_scope, :adjacent_results, :short_circuit, :access_mode, :string_keys) do
+    Context = Struct.new(:instance, :dynamic_scope, :adjacent_results, :short_circuit, :access_mode, :string_keys, :output_format) do
       def original_instance(instance_location)
         Hana::Pointer.parse(Location.resolve(instance_location)).reduce(instance) do |obj, token|
           if obj.is_a?(Array)
@@ -45,7 +45,7 @@ module JSONSchemer
 
     attr_accessor :base_uri, :meta_schema, :keywords, :keyword_order
     attr_reader :value, :parent, :root, :configuration, :parsed
-    def_delegators :@configuration, :vocabulary, :format, :formats, :content_encodings, :content_media_types, :before_property_validation, :after_property_validation, :insert_property_defaults
+    def_delegators :@configuration, :vocabulary, :format, :formats, :content_encodings, :content_media_types, :output_formats, :before_property_validation, :after_property_validation, :insert_property_defaults
     def_delegator :@configuration, :keywords, :custom_keywords
 
     def initialize(
@@ -61,6 +61,7 @@ module JSONSchemer
       formats: configuration.formats,
       content_encodings: configuration.content_encodings,
       content_media_types: configuration.content_media_types,
+      output_formats: configuration.output_formats,
       keywords: configuration.keywords,
       before_property_validation: configuration.before_property_validation,
       after_property_validation: configuration.after_property_validation,
@@ -88,6 +89,7 @@ module JSONSchemer
         :formats => formats,
         :content_encodings => content_encodings,
         :content_media_types => content_media_types,
+        :output_formats => output_formats,
         :keywords => keywords,
         :before_property_validation => Array(before_property_validation),
         :after_property_validation => Array(after_property_validation),
@@ -109,14 +111,15 @@ module JSONSchemer
 
     def validate(instance, output_format: @configuration.output_format, resolve_enumerators: @configuration.resolve_enumerators, access_mode: @configuration.access_mode, string_keys: @configuration.string_keys)
       instance_location = Location.root
-      context = Context.new(instance, [], nil, (!insert_property_defaults && output_format == 'flag'), access_mode, string_keys)
+      output_format = fetch_output_format(output_format)
+      context = Context.new(instance, [], nil, (!insert_property_defaults && output_format.short_circuit?), access_mode, string_keys, output_format)
       validation_instance = string_keys ? instance : deep_stringify_keys(instance)
       result = validate_instance(validation_instance, instance_location, root_keyword_location, context)
       if insert_property_defaults && result.insert_property_defaults(context, &property_default_resolver)
         validation_instance = string_keys ? instance : deep_stringify_keys(instance)
         result = validate_instance(validation_instance, instance_location, root_keyword_location, context)
       end
-      output = result.output(output_format)
+      output = output_format.output(result)
       resolve_enumerators!(output) if resolve_enumerators
       output
     end
@@ -326,6 +329,18 @@ module JSONSchemer
       else
         content_media_types.fetch(content_media_type) { meta_schema.fetch_content_media_type(content_media_type, *args, &block) }
       end
+    end
+
+    def fetch_output_format(output_format, *args, &block)
+      if meta_schema == self
+        (output_formats || Draft202012::OUTPUT_FORMATS).fetch(output_format, *args, &block)
+      elsif output_formats&.key?(output_format)
+        output_formats.fetch(output_format)
+      else
+        meta_schema.fetch_output_format(output_format, *args, &block)
+      end
+    rescue KeyError
+      raise UnknownOutputFormat, output_format
     end
 
     def id_keyword

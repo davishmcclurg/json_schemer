@@ -43,7 +43,7 @@ module JSONSchemer
             parsed_instance = context.adjacent_results.fetch(ContentMediaType).annotation
             annotation = parsed.validate_instance(parsed_instance, instance_location, keyword_location, context)
 
-            result(instance, instance_location, keyword_location, true, :annotation => annotation.to_output_unit)
+            result(instance, instance_location, keyword_location, true, :annotation => context.output_format.to_output_unit(annotation))
           end
         end
       end

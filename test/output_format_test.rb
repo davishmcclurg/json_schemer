@@ -276,4 +276,22 @@ class OutputFormatTest < Minitest::Test
       schemer.validate(instance, :output_format => 'detailed', :resolve_enumerators => true)
     )
   end
+
+  def test_custom_output_formats
+    schemer = JSONSchemer.schema(
+      { 'type' => 'string' },
+      :output_formats => {
+        'example' => Class.new(JSONSchemer::OutputFormat) do
+          def self.output(result)
+            "valid:#{result.valid}"
+          end
+        end
+      }
+    )
+
+    assert schemer.validate(1, :output_format => 'example') == 'valid:false'
+    assert schemer.validate('1', :output_format => 'example') == 'valid:true'
+    refute schemer.valid?(1)
+    assert schemer.valid?('1')
+  end
 end

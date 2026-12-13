@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 module JSONSchemer
   Configuration = Struct.new(
-    :base_uri, :meta_schema, :vocabulary, :format, :formats, :content_encodings, :content_media_types, :keywords,
+    :base_uri, :meta_schema, :vocabulary, :format, :formats, :content_encodings, :content_media_types, :output_formats, :keywords,
     :before_property_validation, :after_property_validation, :insert_property_defaults, :property_default_resolver,
     :ref_resolver, :regexp_resolver, :output_format, :resolve_enumerators, :access_mode, :string_keys,
     keyword_init: true
@@ -14,6 +14,7 @@ module JSONSchemer
       formats: {},
       content_encodings: {},
       content_media_types: {},
+      output_formats: nil,
       keywords: {},
       before_property_validation: [],
       after_property_validation: [],

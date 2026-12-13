@@ -96,6 +96,7 @@ module JSONSchemer
     BINARY_TO_PERCENT_ENCODED = 256.times.each_with_object({}) do |byte, out|
       out[-byte.chr(Encoding::BINARY)] = -sprintf('%%%02X', byte)
     end.freeze
+    FRAGMENT_ENCODE_REGEX = /[^\w?\/:@\-.~!$&'()*+,;=]/
 
     class << self
       include Duration
@@ -108,6 +109,10 @@ module JSONSchemer
         binary = data.b
         binary.gsub!(regexp, BINARY_TO_PERCENT_ENCODED)
         binary.force_encoding(data.encoding)
+      end
+
+      def fragment_encode(data)
+        percent_encode(data, FRAGMENT_ENCODE_REGEX)
       end
 
       def valid_date_time?(data)
