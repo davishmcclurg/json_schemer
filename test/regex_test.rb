@@ -46,6 +46,20 @@ class RegexTest < Minitest::Test
     refute(schema.valid?('a'))
   end
 
+  def test_ecma_hex_escapes
+    schema = JSONSchemer.schema({ 'pattern' => '^\xe9$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?('é'))
+    refute(schema.valid?('e'))
+    schema = JSONSchemer.schema({ 'pattern' => '^[\xC0-\xFF]+$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?('Àéÿ'))
+    refute(schema.valid?('Ā'))
+    schema = JSONSchemer.schema({ 'pattern' => '^\xC3\xA9$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?('Ã©'))
+    refute(schema.valid?('é'))
+    schema = JSONSchemer.schema({ 'pattern' => '^\x41$' }, :regexp_resolver => 'ecma')
+    assert(schema.valid?('A'))
+  end
+
   def test_it_handles_regexp_resolver
     new_regexp_class = Class.new do
       def self.counts
