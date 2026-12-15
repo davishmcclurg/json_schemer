@@ -130,6 +130,25 @@ class JSONSchemerTest < Minitest::Test
     assert_equal({ 'id' => 1 }, data)
   end
 
+  def test_string_keys_option_with_property_validation_hooks
+    before = proc do |data, property, _property_schema, _parent|
+      data[property] = Integer(data.fetch(property))
+    end
+    after = proc do |data, property, _property_schema, _parent|
+      data[property] = data.fetch(property).to_s
+    end
+    schema = JSONSchemer.schema({
+      'type' => 'object',
+      'properties' => {
+        'id' => { 'type' => 'integer' }
+      }
+    }, :before_property_validation => before, :after_property_validation => after, :string_keys => true)
+    data = { 'id' => '1' }
+
+    assert(schema.valid?(data))
+    assert_equal({ 'id' => '1' }, data)
+  end
+
   def test_it_handles_json_strings
     schema = JSONSchemer.schema('{ "type": "integer" }')
     assert(schema.valid?(1))

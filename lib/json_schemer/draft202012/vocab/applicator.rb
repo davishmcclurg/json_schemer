@@ -236,7 +236,7 @@ module JSONSchemer
                   hook.call(original_instance, property, subschema.value, schema.value)
                 end
               end
-              instance.replace(deep_stringify_keys(original_instance))
+              instance.replace(context.string_keys ? original_instance : deep_stringify_keys(original_instance))
             end
 
             evaluated_keys = []
@@ -256,7 +256,7 @@ module JSONSchemer
                   hook.call(original_instance, property, subschema.value, schema.value)
                 end
               end
-              instance.replace(deep_stringify_keys(original_instance))
+              instance.replace(context.string_keys ? original_instance : deep_stringify_keys(original_instance))
             end
 
             result(instance, instance_location, keyword_location, nested.all?(&:valid), nested, :annotation => evaluated_keys)
