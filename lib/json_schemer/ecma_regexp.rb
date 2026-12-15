@@ -30,9 +30,14 @@ module JSONSchemer
         :eol => '\z'
       },
       :meta => {
+        # https://262.ecma-international.org/5.1/#sec-15.10.2.8
+        # https://262.ecma-international.org/5.1/#sec-7.3
         :dot => '[^\n\r\u2028\u2029]'
       },
       :type => {
+        # https://262.ecma-international.org/5.1/#sec-15.10.2.12
+        # https://262.ecma-international.org/5.1/#sec-7.2
+        # https://262.ecma-international.org/5.1/#sec-7.3
         :space => '[\t\r\n\f\v\uFEFF\u2028\u2029\p{Zs}]',
         :nonspace => '[^\t\r\n\f\v\uFEFF\u2028\u2029\p{Zs}]'
       }
