@@ -82,6 +82,73 @@ class JSONSchemerTest < Minitest::Test
     assert_equal({ 'missing_keys' => ['a'] }, error.fetch('details'))
   end
 
+  def test_string_keys_option_trusts_schema_keys
+    schema = JSONSchemer.schema({ :type => 'integer' }, :string_keys => true)
+
+    assert_equal({ :type => 'integer' }, schema.value)
+    assert(schema.valid?('not an integer'))
+  end
+
+  def test_string_keys_option_defaults_validation_to_trusted_instance_keys
+    schema = JSONSchemer.schema({
+      'type' => 'object',
+      'properties' => {
+        'id' => { 'type' => 'integer' }
+      },
+      'required' => ['id']
+    }, :string_keys => true)
+
+    refute(schema.valid?({ :id => 1 }))
+    assert(schema.valid?({ 'id' => 1 }))
+    assert(schema.valid?({ :id => 1 }, :string_keys => false))
+  end
+
+  def test_string_keys_validation_option_trusts_input_keys
+    schema = JSONSchemer.schema({
+      'type' => 'object',
+      'properties' => {
+        'id' => { 'type' => 'integer' }
+      },
+      'required' => ['id']
+    })
+
+    assert(schema.valid?({ :id => 1 }))
+    refute(schema.valid?({ :id => 1 }, :string_keys => true))
+    assert(schema.valid?({ 'id' => 1 }, :string_keys => true))
+  end
+
+  def test_string_keys_option_with_insert_property_defaults
+    schema = JSONSchemer.schema({
+      'type' => 'object',
+      'properties' => {
+        'id' => { 'default' => 1 }
+      }
+    }, :insert_property_defaults => true, :string_keys => true)
+    data = {}
+
+    assert(schema.valid?(data))
+    assert_equal({ 'id' => 1 }, data)
+  end
+
+  def test_string_keys_option_with_property_validation_hooks
+    before = proc do |data, property, _property_schema, _parent|
+      data[property] = Integer(data.fetch(property))
+    end
+    after = proc do |data, property, _property_schema, _parent|
+      data[property] = data.fetch(property).to_s
+    end
+    schema = JSONSchemer.schema({
+      'type' => 'object',
+      'properties' => {
+        'id' => { 'type' => 'integer' }
+      }
+    }, :before_property_validation => before, :after_property_validation => after, :string_keys => true)
+    data = { 'id' => '1' }
+
+    assert(schema.valid?(data))
+    assert_equal({ 'id' => '1' }, data)
+  end
+
   def test_it_handles_json_strings
     schema = JSONSchemer.schema('{ "type": "integer" }')
     assert(schema.valid?(1))

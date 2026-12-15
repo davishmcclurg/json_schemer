@@ -241,7 +241,13 @@ JSONSchemer.schema(
   # validate `readOnly`/`writeOnly` keywords (https://spec.openapis.org/oas/v3.0.3#fixed-fields-19)
   # 'read'/'write'/nil
   # default: nil
-  access_mode: 'read'
+  access_mode: 'read',
+
+  # skip converting schema and instance keys to strings
+  # only use when all hash keys are already strings (eg, from `JSON.parse`)
+  # true/false
+  # default: false
+  string_keys: true
 )
 ```
 
