@@ -30,6 +30,7 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "csv"
   spec.add_development_dependency "i18n"
   spec.add_development_dependency "i18n-debug"
+  spec.add_development_dependency "irb"
   spec.add_development_dependency "openssl", "~> 3.3.2"
 
   spec.add_runtime_dependency "bigdecimal"
