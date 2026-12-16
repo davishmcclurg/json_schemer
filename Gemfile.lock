@@ -42,6 +42,8 @@ GEM
     prettyprint (0.2.1)
     prism (2.3.0)
     prism (2.3.0-arm64-darwin)
+    prism (2.3.0-x64-mingw-ucrt)
+    prism (2.3.0-x86_64-linux-gnu)
     rake (13.4.2)
     rbs (4.3.0)
       logger
@@ -72,6 +74,8 @@ GEM
 PLATFORMS
   arm64-darwin
   java
+  x64-mingw-ucrt
+  x86_64-linux
 
 DEPENDENCIES
   base64
@@ -113,6 +117,8 @@ CHECKSUMS
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
   prism (2.3.0) sha256=1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3
   prism (2.3.0-arm64-darwin) sha256=eb3e9d3553ab777df9551da6f98490b5235f3823ad42dc8704a58c007bd32c04
+  prism (2.3.0-x64-mingw-ucrt) sha256=5fa24a61c25f8e47bc2489cb5ea8da6fef8db3365b497d209c65a4a8373ba0fe
+  prism (2.3.0-x86_64-linux-gnu) sha256=c8773b11d91c60c8dd93d5933fe964cea754b0450dfa968456fa559bb8653839
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
   rbs (4.3.0-java) sha256=049c1a51dce08af51dc126e5c1c3688883b3a741885a97e7f482172fb1f58668
