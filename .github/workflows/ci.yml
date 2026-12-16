@@ -8,10 +8,6 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         ruby: [3.3, 3.4, 4.0, head, jruby, jruby-head, truffleruby, truffleruby-head]
         exclude:
-          - os: ubuntu-latest
-            ruby: head
-          - os: macos-latest
-            ruby: head
           - os: windows-latest
             ruby: truffleruby
           - os: windows-latest

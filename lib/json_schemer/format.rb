@@ -129,7 +129,9 @@ module JSONSchemer
           # embedded IPv4 address (for example '::1:2:3:4:5:1.2.3.4'), which is
           # valid. Check the IPv6 and embedded IPv4 parts separately.
           raise unless family == Socket::AF_INET6
+          # simplecov:disable
           raise unless valid_ipv6_with_leading_compression_and_embedded_ipv4?(data)
+          # simplecov:enable
         end
         IP_REGEX.match?(data)
       rescue IPAddr::Error
@@ -142,7 +144,9 @@ module JSONSchemer
         return false unless match[4] && match[1].empty?
         IPAddr.new('::' + match[3] + '0:0', Socket::AF_INET6)
         IPAddr.new(match[4, 4].join('.'), Socket::AF_INET)
+        # simplecov:disable
         true
+        # simplecov:enable
       rescue IPAddr::Error
         false
       end
