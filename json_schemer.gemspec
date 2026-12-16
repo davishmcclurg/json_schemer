@@ -20,17 +20,18 @@ Gem::Specification.new do |spec|
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.required_ruby_version = '>= 3.0'
+  spec.required_ruby_version = '>= 3.3'
 
   spec.add_development_dependency "base64"
-  spec.add_development_dependency "bundler", "~> 4.1"
-  spec.add_development_dependency "rake", "~> 13.0"
-  spec.add_development_dependency "minitest", "~> 5.0"
-  spec.add_development_dependency "simplecov", "~> 0.22"
+  spec.add_development_dependency "bundler"
   spec.add_development_dependency "csv"
   spec.add_development_dependency "i18n"
   spec.add_development_dependency "i18n-debug"
-  spec.add_development_dependency "openssl", "~> 3.3.2"
+  spec.add_development_dependency "irb"
+  spec.add_development_dependency "minitest"
+  spec.add_development_dependency "minitest-mock"
+  spec.add_development_dependency "rake"
+  spec.add_development_dependency "simplecov"
 
   spec.add_runtime_dependency "bigdecimal"
   spec.add_runtime_dependency "hana", "~> 1.3"
