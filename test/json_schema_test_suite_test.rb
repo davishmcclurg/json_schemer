@@ -168,41 +168,67 @@ class JSONSchemaTestSuiteTest < Minitest::Test
     end
   end
 
-  # def test_json_schema_test_suite_output
-  #   OUTPUT_DRAFTS.each do |draft, _meta_schema|
-  #     Dir["JSON-Schema-Test-Suite/output-tests/#{draft}/content/**/*.json"].each do |file|
-  #       JSON.parse(File.read(file)).each do |defn|
-  #         tests, schema = defn.values_at('tests', 'schema')
+  def test_json_schema_test_suite_annotations
+    DRAFTS.each do |draft, _meta_schema|
+      Dir["JSON-Schema-Test-Suite/annotations/tests/**/*.json"].each do |file|
+        JSON.parse(File.read(file)).fetch('suite').each do |defn|
+          tests, schema, compatibility, _external_schemas = defn.values_at('tests', 'schema', 'compatibility', 'externalSchemas')
 
-  #         schemer = JSONSchemer.schema(schema, :regexp_resolver => 'ecma')
+          next if compatibility && !is_compatible(compatibility, COMPATIBILITY_BY_DRAFT.fetch(draft))
 
-  #         tests.each do |test|
-  #           data, output = test.values_at('data', 'output')
+          schemer = JSONSchemer.schema(schema, :content => false, :regexp_resolver => 'ecma')
 
-  #           output.each do |output_format, output_schema|
-  #             output_schemer = JSONSchemer.schema(
-  #               output_schema,
-  #               :ref_resolver => OUTPUT_SCHEMAS_BY_BASE_URI.to_proc,
-  #               :regexp_resolver => 'ecma'
-  #             )
+          tests.each do |test|
+            instance, assertions = test.values_at('instance', 'assertions')
 
-  #             output = schemer.validate(data, :output_format => output_format, :resolve_enumerators => true)
+            output = schemer.validate(instance, :output_format => 'basic', :resolve_enumerators => true)
 
-  #             assert(
-  #               output_schemer.valid?(output),
-  #               JSON.pretty_generate('file' => file, 'description' => defn.fetch('description'), 'schema' => schema, 'test' => test)
-  #             )
-  #           end
-  #         rescue
-  #           # simplecov:disable
-  #           puts JSON.pretty_generate('file' => file, 'description' => defn.fetch('description'), 'schema' => schema, 'test' => test)
-  #           raise
-  #           # simplecov:enable
-  #         end
-  #       end
-  #     end
-  #   end
-  # end
+            annotations = output.fetch('annotations').each_with_object({}) do |output_unit, out|
+              instance_location, absolute_keyword_location, annotation = output_unit.values_at('instanceLocation', 'absoluteKeywordLocation', 'annotation')
+              next unless annotation
+
+              # JSON-Schema-Test-Suite/annotations/tests/core.json
+              # references schemas (by pointer) relative to root, instead of using `keywordLocation` or `absoluteKeywordLocation`
+              # so look up the schema by absolute uri and find the relative pointer
+              schema_uri = URI(absolute_keyword_location)
+              schema_location, _, keyword = schema_uri.fragment.rpartition('/')
+              schema_uri.fragment = schema_location
+              schema_pointer = schemer.ref(schema_uri).schema_pointer
+              schema_pointer = "##{JSONSchemer::Format.fragment_encode(schema_pointer)}"
+
+              out[instance_location] ||= {}
+              out[instance_location][keyword] ||= {}
+              out[instance_location][keyword][schema_pointer] ||= []
+              out[instance_location][keyword][schema_pointer] << annotation
+            end
+
+            message = JSON.pretty_generate('file' => file, 'description' => defn.fetch('description'), 'schema' => schema, 'test' => test, 'annotations' => annotations)
+
+            assertions.each do |assertion|
+              location, keyword, expected = assertion.values_at('location', 'keyword', 'expected')
+
+              if expected.empty?
+                assert_nil(annotations.dig(location, keyword), "#{message}\nassertion: #{assertion}")
+              else
+                expected.each do |schema_pointer, annotation|
+                  assert_includes(
+                    annotations.dig(location, keyword, schema_pointer) || [],
+                    annotation,
+                    "#{message}\nassertion: #{assertion}\nschema_pointer: #{schema_pointer}\nannotation: #{annotation}"
+                  )
+                end
+              end
+            end
+          rescue
+            # simplecov:disable
+            puts message
+            raise
+            # simplecov:enable
+          end
+        end
+      end
+    end
+  end
 
   def test_meta_schemas
     JSONSchemer::META_SCHEMA_CALLABLES_BY_BASE_URI_STR.transform_values(&:call).each_value do |schemer|
@@ -213,6 +239,7 @@ class JSONSchemaTestSuiteTest < Minitest::Test
 
 private
 
+  # https://github.com/json-schema-org/JSON-Schema-Test-Suite/blob/c03f61e290a7f2d36f31ec16d2570c391c594797/validation/README.md?plain=1#L151-L169
   # FUNCTION isCompatible(compatibility, versionUnderTest):
   #     isValid = true
 

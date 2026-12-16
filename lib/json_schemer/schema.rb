@@ -45,7 +45,7 @@ module JSONSchemer
 
     attr_accessor :base_uri, :meta_schema, :keywords, :keyword_order
     attr_reader :value, :parent, :root, :configuration, :parsed
-    def_delegators :@configuration, :vocabulary, :format, :formats, :content_encodings, :content_media_types, :output_formats, :before_property_validation, :after_property_validation, :insert_property_defaults
+    def_delegators :@configuration, :vocabulary, :format, :formats, :content, :content_encodings, :content_media_types, :output_formats, :before_property_validation, :after_property_validation, :insert_property_defaults
     def_delegator :@configuration, :keywords, :custom_keywords
 
     def initialize(
@@ -59,6 +59,7 @@ module JSONSchemer
       vocabulary: configuration.vocabulary,
       format: configuration.format,
       formats: configuration.formats,
+      content: configuration.content,
       content_encodings: configuration.content_encodings,
       content_media_types: configuration.content_media_types,
       output_formats: configuration.output_formats,
@@ -87,6 +88,7 @@ module JSONSchemer
         :vocabulary => vocabulary,
         :format => format,
         :formats => formats,
+        :content => content,
         :content_encodings => content_encodings,
         :content_media_types => content_media_types,
         :output_formats => output_formats,

@@ -1004,6 +1004,18 @@ class JSONSchemerTest < Minitest::Test
     refute(draft7_schemer.valid?(Base64.urlsafe_encode64("#{data}\"")))
   end
 
+  def test_draft7_content_option
+    schema = { 'contentEncoding' => 'base64', 'contentMediaType' => 'application/json' }
+    content_enabled_schemer = JSONSchemer.schema(schema, :meta_schema => JSONSchemer.draft7)
+    content_disabled_schemer = JSONSchemer.schema(schema, :meta_schema => JSONSchemer.draft7, :content => false)
+    refute(content_enabled_schemer.valid?('😊'))
+    refute(content_enabled_schemer.valid?(Base64.strict_encode64('😊')))
+    assert(content_enabled_schemer.valid?(Base64.strict_encode64('{"x":"😊"}')))
+    assert(content_disabled_schemer.valid?('😊'))
+    assert(content_disabled_schemer.valid?(Base64.strict_encode64('😊')))
+    assert(content_disabled_schemer.valid?(Base64.strict_encode64('{"x":"😊"}')))
+  end
+
   def test_non_finite_floats_are_not_integers
     [
       JSONSchemer.draft202012,

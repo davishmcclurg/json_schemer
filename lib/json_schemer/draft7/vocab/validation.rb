@@ -42,6 +42,7 @@ module JSONSchemer
 
           def validate(instance, instance_location, keyword_location, _context)
             return result(instance, instance_location, keyword_location, true) unless instance.is_a?(String)
+            return result(instance, instance_location, keyword_location, true, :annotation => value) unless root.content
 
             valid, annotation = parsed.call(instance)
 
@@ -56,6 +57,7 @@ module JSONSchemer
 
           def validate(instance, instance_location, keyword_location, context)
             return result(instance, instance_location, keyword_location, true) unless instance.is_a?(String)
+            return result(instance, instance_location, keyword_location, true, :annotation => value) unless root.content
 
             decoded_instance = context.adjacent_results[ContentEncoding]&.annotation || instance
             valid, annotation = parsed.call(decoded_instance)
