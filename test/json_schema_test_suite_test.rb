@@ -55,9 +55,9 @@ class JSONSchemaTestSuiteTest < Minitest::Test
           bundled_schema = schemer.bundle
           # only resolve refs for custom meta schemas (for fetching `$schema` itself)
           bundled_ref_resolver = proc do |uri|
-            # :nocov:
+            # simplecov:disable
             raise if JSONSchemer::META_SCHEMA_CALLABLES_BY_BASE_URI_STR.key?(bundled_schema.fetch('$schema'))
-            # :nocov:
+            # simplecov:enable
             REF_RESOLVER.call(uri)
           end
           bundled_schemer = JSONSchemer::Schema.new(
@@ -101,22 +101,22 @@ class JSONSchemaTestSuiteTest < Minitest::Test
 
             errors
           rescue
-            # :nocov:
+            # simplecov:disable
             puts message
             raise
-            # :nocov:
+            # simplecov:enable
           end
         end
       end
 
       fixture = Pathname.new(__dir__).join('fixtures', "#{draft}.json")
-      # :nocov:
+      # simplecov:disable
       if ENV['WRITE_FIXTURES'] == 'true'
         fixture.write("#{JSON.pretty_generate(output)}\n")
       else
         assert_equal(output, JSON.parse(fixture.read))
       end
-      # :nocov:
+      # simplecov:enable
     end
   end
 
@@ -146,10 +146,10 @@ class JSONSchemaTestSuiteTest < Minitest::Test
               )
             end
           rescue
-            # :nocov:
+            # simplecov:disable
             puts JSON.pretty_generate('file' => file, 'description' => defn.fetch('description'), 'schema' => schema, 'test' => test)
             raise
-            # :nocov:
+            # simplecov:enable
           end
         end
       end

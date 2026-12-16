@@ -3,9 +3,9 @@ module JSONSchemer
   class EcmaRegexp
     class Syntax < Regexp::Syntax::Base
       # regexp_parser >= 2.3.0 uses syntax classes directly instead of instances
-      # :nocov:
+      # simplecov:disable
       SYNTAX = respond_to?(:implements) ? self : new
-      # :nocov:
+      # simplecov:enable
       SYNTAX.implements :anchor, Anchor::Extended
       SYNTAX.implements :assertion, Assertion::All
       # literal %i[number] to support regexp_parser < 2.2.0 (Backreference::Plain)

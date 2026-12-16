@@ -3,8 +3,9 @@ if RUBY_ENGINE == 'ruby'
 
   SimpleCov.start do
     enable_coverage :branch
-    enable_coverage_for_eval
+    enable_coverage :eval
     minimum_coverage line: 100, branch: 100
+    remove_filter %r{\A(test|features|spec|autotest)/}
   end
 end
 
@@ -12,6 +13,7 @@ $LOAD_PATH.unshift File.expand_path("../../lib", __FILE__)
 require "json_schemer"
 
 require "minitest/autorun"
+require "minitest/mock"
 
 def fetch(location, limit = 10)
   raise if limit.zero?
