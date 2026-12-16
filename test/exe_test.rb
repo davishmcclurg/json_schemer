@@ -9,7 +9,6 @@ class ExeTest < Minitest::Test
   INVALID3 = { 'id' => 1, 'a' => -1 }
   INVALID4 = { 'id' => 'invalid', 'a' => 'valid' }
   INVALID5 = { 'x' => 'invalid' }
-  RUBY_2_5_WARNING_REGEX = /Your RubyGems version \([\d\.]+\) has a bug that prevents `required_ruby_version` from working for Bundler. Any scripts that use `gem install bundler` will break as soon as Bundler drops support for your Ruby version. Please upgrade RubyGems to avoid future breakage and silence this warning by running `gem update --system [\d\.]+`\n/
 
   def test_help
     stdout, stderr, status = exe('-h')
@@ -174,11 +173,7 @@ class ExeTest < Minitest::Test
 private
 
   def exe(*args, **kwargs)
-    Open3.capture3('bundle', 'exec', 'json_schemer', *args, **kwargs).tap do |_stdout, stderr, _status|
-      # :nocov:
-      stderr.gsub!(RUBY_2_5_WARNING_REGEX, '') if RUBY_ENGINE == 'ruby' && RUBY_VERSION.match?(/\A2\.5\.\d+\z/)
-      # :nocov:
-    end
+    Open3.capture3('bundle', 'exec', 'json_schemer', *args, **kwargs)
   end
 
   def tmp_json(*json)
