@@ -3,13 +3,7 @@ module JSONSchemer
   module OpenAPI31
     BASE_URI = URI('https://spec.openapis.org/oas/3.1/dialect/base')
     # https://spec.openapis.org/oas/v3.1.0#data-types
-    FORMATS = {
-      'int32' => proc { |instance, _format| !Draft202012::Vocab::Validation::Type.valid_integer?(instance) || instance.floor.bit_length < 32 },
-      'int64' => proc { |instance, _format| !Draft202012::Vocab::Validation::Type.valid_integer?(instance) || instance.floor.bit_length < 64 },
-      'float' => proc { |instance, _format| !instance.is_a?(Numeric) || instance.is_a?(Float) },
-      'double' => proc { |instance, _format| !instance.is_a?(Numeric) || instance.is_a?(Float) },
-      'password' => proc { |_instance, _format| true }
-    }
+    FORMATS = OpenAPI32::FORMATS
     SCHEMA = {
       '$id' => 'https://spec.openapis.org/oas/3.1/dialect/base',
       '$schema' => 'https://json-schema.org/draft/2020-12/schema',
@@ -125,7 +119,6 @@ module JSONSchemer
           }
         }
       }
-
 
       SCHEMAS = Draft202012::Meta::SCHEMAS.merge(
         Draft202012::BASE_URI => Draft202012::SCHEMA,

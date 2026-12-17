@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 module JSONSchemer
-  module OpenAPI31
+  module OpenAPI32
     module Vocab
       module Base
         class AllOf < Draft202012::Vocab::Applicator::AllOf

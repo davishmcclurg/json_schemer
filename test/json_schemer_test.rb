@@ -842,6 +842,9 @@ class JSONSchemerTest < Minitest::Test
       JSONSchemer::Draft7::SCHEMA,
       JSONSchemer::Draft6::SCHEMA,
       JSONSchemer::Draft4::SCHEMA,
+      JSONSchemer::OpenAPI32::SCHEMA,
+      JSONSchemer::OpenAPI32::Meta::BASE,
+      JSONSchemer::OpenAPI32::Document::SCHEMA,
       JSONSchemer::OpenAPI31::SCHEMA,
       JSONSchemer::OpenAPI31::Meta::BASE,
       # fixme: https://github.com/OAI/OpenAPI-Specification/pull/3455
