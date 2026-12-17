@@ -27,7 +27,9 @@ require 'json_schemer/ecma_regexp'
 require 'json_schemer/location'
 require 'json_schemer/result'
 require 'json_schemer/output'
+require 'json_schemer/output_format'
 require 'json_schemer/keyword'
+require 'json_schemer/draft202012/output_format'
 require 'json_schemer/draft202012/meta'
 require 'json_schemer/draft202012/vocab/core'
 require 'json_schemer/draft202012/vocab/applicator'
@@ -38,6 +40,7 @@ require 'json_schemer/draft202012/vocab/format_assertion'
 require 'json_schemer/draft202012/vocab/content'
 require 'json_schemer/draft202012/vocab/meta_data'
 require 'json_schemer/draft202012/vocab'
+require 'json_schemer/draft201909/output_format'
 require 'json_schemer/draft201909/meta'
 require 'json_schemer/draft201909/vocab/core'
 require 'json_schemer/draft201909/vocab/applicator'
@@ -147,6 +150,7 @@ module JSONSchemer
         :formats => Draft201909::FORMATS,
         :content_encodings => Draft201909::CONTENT_ENCODINGS,
         :content_media_types => Draft201909::CONTENT_MEDIA_TYPES,
+        :output_formats => Draft201909::OUTPUT_FORMATS,
         :ref_resolver => Draft201909::Meta::SCHEMAS.to_proc,
         :regexp_resolver => 'ecma'
       )

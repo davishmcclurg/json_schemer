@@ -210,8 +210,9 @@ module JSONSchemer
             end
 
             min_contains = schema.parsed['minContains']&.parsed || 1
+            valid = annotation.size >= min_contains
 
-            result(instance, instance_location, keyword_location, annotation.size >= min_contains, nested, :annotation => annotation, :ignore_nested => true)
+            result(instance, instance_location, keyword_location, valid, nested, :annotation => annotation, :ignore_nested => !valid)
           end
         end
 

@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 module JSONSchemer
   module Output
-    FRAGMENT_ENCODE_REGEX = /[^\w?\/:@\-.~!$&'()*+,;=]/
-
     attr_reader :keyword, :schema
 
     def x_error
@@ -25,7 +23,7 @@ module JSONSchemer
     end
 
     def fragment_encode(location)
-      Format.percent_encode(location, FRAGMENT_ENCODE_REGEX)
+      Format.fragment_encode(location)
     end
 
     def deep_stringify_keys(obj)

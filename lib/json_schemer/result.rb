@@ -10,23 +10,6 @@ module JSONSchemer
   end
 
   Result = Struct.new(:source, :instance, :instance_location, :keyword_location, :valid, :nested, :type, :annotation, :details, :ignore_nested, :nested_key) do
-    def output(output_format)
-      case output_format
-      when 'classic'
-        classic
-      when 'flag'
-        flag
-      when 'basic'
-        basic
-      when 'detailed'
-        detailed
-      when 'verbose'
-        verbose
-      else
-        raise UnknownOutputFormat, output_format
-      end
-    end
-
     def error
       return @error if defined?(@error)
       if source.x_error
@@ -108,76 +91,6 @@ module JSONSchemer
       out
     end
 
-    def flag
-      { 'valid' => valid }
-    end
-
-    def basic
-      out = to_output_unit
-      if nested&.any?
-        out[nested_key] = Enumerator.new do |yielder|
-          results = [self]
-          while result = results.pop
-            if result.ignore_nested || !result.nested&.any?
-              yielder << result.to_output_unit
-            else
-              previous_results_size = results.size
-              result.nested.reverse_each do |nested_result|
-                results << nested_result if nested_result.valid == valid
-              end
-              yielder << result.to_output_unit unless (results.size - previous_results_size) == 1
-            end
-          end
-        end
-      end
-      out
-    end
-
-    def detailed
-      return to_output_unit if ignore_nested || !nested&.any?
-      matching_results = nested.select { |nested_result| nested_result.valid == valid }
-      if matching_results.size == 1
-        matching_results.first.detailed
-      else
-        out = to_output_unit
-        if matching_results.any?
-          out[nested_key] = Enumerator.new do |yielder|
-            matching_results.each { |nested_result| yielder << nested_result.detailed }
-          end
-        end
-        out
-      end
-    end
-
-    def verbose
-      out = to_output_unit
-      if nested&.any?
-        out[nested_key] = Enumerator.new do |yielder|
-          nested.each { |nested_result| yielder << nested_result.verbose }
-        end
-      end
-      out
-    end
-
-    def classic
-      Enumerator.new do |yielder|
-        unless valid
-          results = [self]
-          while result = results.pop
-            if result.ignore_nested || !result.nested&.any?
-              yielder << result.to_classic
-            else
-              previous_results_size = results.size
-              result.nested.reverse_each do |nested_result|
-                results << nested_result if nested_result.valid == valid
-              end
-              yielder << result.to_classic if (results.size - previous_results_size) == 0
-            end
-          end
-        end
-      end
-    end
-
     def insert_property_defaults(context)
       instance_locations = {}
       instance_locations.compare_by_identity
@@ -216,18 +129,18 @@ module JSONSchemer
       inserted
     end
 
-  private
-
     def resolved_instance_location
       @resolved_instance_location ||= Location.resolve(instance_location)
     end
 
-    def formatted_instance_location
-      @formatted_instance_location ||= resolved_instance_location.empty? ? 'root' : "`#{resolved_instance_location}`"
-    end
-
     def resolved_keyword_location
       @resolved_keyword_location ||= Location.resolve(keyword_location)
+    end
+
+  private
+
+    def formatted_instance_location
+      @formatted_instance_location ||= resolved_instance_location.empty? ? 'root' : "`#{resolved_instance_location}`"
     end
 
     def default_keyword_instance(schema)

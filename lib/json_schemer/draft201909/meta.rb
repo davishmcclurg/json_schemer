@@ -5,6 +5,12 @@ module JSONSchemer
     FORMATS = Draft202012::FORMATS
     CONTENT_ENCODINGS = Draft202012::CONTENT_ENCODINGS
     CONTENT_MEDIA_TYPES = Draft202012::CONTENT_MEDIA_TYPES
+    OUTPUT_FORMATS = Draft202012::OUTPUT_FORMATS.dup
+    OUTPUT_FORMATS.merge!(
+      'basic' => OutputFormat::Basic,
+      'detailed' => OutputFormat::Detailed,
+      'verbose' => OutputFormat::Verbose
+    )
     SCHEMA = {
       '$schema' => 'https://json-schema.org/draft/2019-09/schema',
       '$id' => 'https://json-schema.org/draft/2019-09/schema',
