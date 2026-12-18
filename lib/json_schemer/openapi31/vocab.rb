@@ -2,7 +2,9 @@
 module JSONSchemer
   module OpenAPI31
     module Vocab
-      BASE = OpenAPI32::Vocab::BASE
+      BASE = OpenAPI32::Vocab::BASE.merge(
+        'discriminator' => Base::Discriminator
+      )
     end
   end
 end

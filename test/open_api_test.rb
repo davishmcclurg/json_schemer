@@ -22,11 +22,15 @@ class OpenAPITest < Minitest::Test
   }
   LIZARD_SCHEMA = {
     'properties' => {
+      'petType' => {
+        'type' => 'string'
+      },
       'lovesRocks' => {
         'type' => 'boolean'
       }
     }
   }
+  STRICT_LIZARD_SCHEMA = LIZARD_SCHEMA.merge('additionalProperties' => false)
   MONSTER_SCHEMA = {
     'properties' => {
       'hungry' => {
@@ -1447,5 +1451,147 @@ class OpenAPITest < Minitest::Test
 
     assert(JSONSchemer.schema(schema, meta_schema: JSONSchemer.openapi30).valid?(valid))
     assert(JSONSchemer.schema(schema, meta_schema: JSONSchemer.openapi30).valid?(invalid))
+  end
+
+  def test_openapi32_all_of_discriminator_default_mapping
+    openapi = {
+      'openapi' => '3.2.0',
+      'components' => {
+        'schemas' => {
+          'Pet' => {
+            'discriminator' => {
+              'propertyName' => 'petType',
+              'defaultMapping' => 'StrictLizard'
+            }
+          },
+          'Lizard' => {
+            'allOf' => [
+              { '$ref' => '#/components/schemas/Pet' },
+              LIZARD_SCHEMA
+            ]
+          },
+          'StrictLizard' => {
+            'allOf' => [
+              { '$ref' => '#/components/schemas/Pet' },
+              STRICT_LIZARD_SCHEMA
+            ]
+          }
+        }
+      }
+    }
+
+    schemer = JSONSchemer.openapi(openapi).schema('Pet')
+
+    assert(schemer.valid?(LIZARD))
+    refute(schemer.valid?(INVALID_LIZARD))
+    assert(schemer.valid?({ 'lovesRocks' => true }))
+    refute(schemer.valid?({ 'lovesRocks' => 'true' }))
+    refute(schemer.valid?({ 'lovesRocks' => true, 'lenient' => true }))
+    assert(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => true }))
+    refute(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => 'true' }))
+    refute(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => true, 'lenient' => true }))
+    assert(schemer.valid?({ 'petType' => 'Lizard', 'lovesRocks' => true, 'lenient' => true }))
+  end
+
+  def test_openapi32_any_of_discriminator_default_mapping
+    openapi = {
+      'openapi' => '3.2.0',
+      'components' => {
+        'schemas' => {
+          'MyResponseType' => {
+            'anyOf' => [
+              { '$ref' => '#/components/schemas/Lizard' },
+              { '$ref' => '#/components/schemas/StrictLizard' }
+            ],
+            'discriminator' => {
+              'propertyName' => 'petType',
+              'defaultMapping' => 'StrictLizard'
+            }
+          },
+          'Lizard' => LIZARD_SCHEMA,
+          'StrictLizard' => STRICT_LIZARD_SCHEMA
+        }
+      }
+    }
+
+    schemer = JSONSchemer.openapi(openapi).schema('MyResponseType')
+
+    assert(schemer.valid?(LIZARD))
+    refute(schemer.valid?(INVALID_LIZARD))
+    assert(schemer.valid?({ 'lovesRocks' => true }))
+    refute(schemer.valid?({ 'lovesRocks' => 'true' }))
+    refute(schemer.valid?({ 'lovesRocks' => true, 'lenient' => true }))
+    assert(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => true }))
+    refute(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => 'true' }))
+    refute(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => true, 'lenient' => true }))
+    assert(schemer.valid?({ 'petType' => 'Lizard', 'lovesRocks' => true, 'lenient' => true }))
+  end
+
+  def test_openapi31_all_of_discriminator_ignores_default_mapping
+    openapi = {
+      'openapi' => '3.1.0',
+      'components' => {
+        'schemas' => {
+          'Pet' => {
+            'discriminator' => {
+              'propertyName' => 'petType',
+              'defaultMapping' => 'StrictLizard'
+            }
+          },
+          'Lizard' => {
+            'allOf' => [
+              { '$ref' => '#/components/schemas/Pet' },
+              LIZARD_SCHEMA
+            ]
+          },
+          'StrictLizard' => {
+            'allOf' => [
+              { '$ref' => '#/components/schemas/Pet' },
+              STRICT_LIZARD_SCHEMA
+            ]
+          }
+        }
+      }
+    }
+
+    schemer = JSONSchemer.openapi(openapi).schema('Pet')
+
+    assert(schemer.valid?(LIZARD))
+    refute(schemer.valid?(INVALID_LIZARD))
+    refute(schemer.valid?({ 'lovesRocks' => true }))
+    refute(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => true }))
+    assert(schemer.valid?({ 'petType' => 'Lizard', 'lovesRocks' => true, 'lenient' => true }))
+    refute(schemer.valid?({ 'petType' => 'StrictLizard', 'lovesRocks' => true, 'lenient' => true }))
+  end
+
+  def test_openapi31_any_of_discriminator_ignores_default_mapping
+    openapi = {
+      'openapi' => '3.1.0',
+      'components' => {
+        'schemas' => {
+          'MyResponseType' => {
+            'anyOf' => [
+              { '$ref' => '#/components/schemas/Lizard' },
+              { '$ref' => '#/components/schemas/StrictLizard' }
+            ],
+            'discriminator' => {
+              'propertyName' => 'petType',
+              'defaultMapping' => 'StrictLizard'
+            }
+          },
+          'Lizard' => LIZARD_SCHEMA,
+          'StrictLizard' => STRICT_LIZARD_SCHEMA
+        }
+      }
+    }
+
+    schemer = JSONSchemer.openapi(openapi).schema('MyResponseType')
+
+    assert(schemer.valid?(LIZARD))
+    refute(schemer.valid?(INVALID_LIZARD))
+    refute(schemer.valid?({ 'lovesRocks' => true }))
+    refute(schemer.valid?({ 'petType' => 'idk', 'lovesRocks' => true }))
+    assert(schemer.valid?({ 'petType' => 'Lizard', 'lovesRocks' => true, 'lenient' => true }))
+    refute(schemer.valid?({ 'petType' => 'StrictLizard', 'lovesRocks' => true, 'lenient' => true }))
   end
 end

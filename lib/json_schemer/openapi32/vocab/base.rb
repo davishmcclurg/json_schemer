@@ -47,6 +47,10 @@ module JSONSchemer
             @mapping ||= value['mapping'] || {}
           end
 
+          def default_mapping
+            value['defaultMapping']
+          end
+
           def subschemas_by_property_value
             @subschemas_by_property_value ||= if schema.parsed.key?('anyOf') || schema.parsed.key?('oneOf')
               subschemas = schema.parsed['anyOf']&.parsed || []
@@ -73,25 +77,33 @@ module JSONSchemer
                 explicit_mapping.value?(subschema)
               end
 
-              implicit_mapping.merge(explicit_mapping)
+              implicit_mapping.merge(explicit_mapping).tap do |hash|
+                hash.default = hash.fetch(default_mapping) if default_mapping
+              end
             else
               Hash.new do |hash, property_value|
-                schema_name_or_ref = mapping.fetch(property_value, property_value)
-
                 subschema = nil
 
-                if FIXED_FIELD_REGEX.match?(schema_name_or_ref)
-                  subschema = begin
-                    schema.ref("#/components/schemas/#{schema_name_or_ref}")
-                  rescue InvalidRefPointer
+                if property_value
+                  schema_name_or_ref = mapping.fetch(property_value, property_value)
+
+                  if FIXED_FIELD_REGEX.match?(schema_name_or_ref)
+                    subschema = begin
+                      schema.ref("#/components/schemas/#{schema_name_or_ref}")
+                    rescue InvalidRefPointer
+                      nil
+                    end
+                  end
+
+                  subschema ||= begin
+                    schema.ref(schema_name_or_ref)
+                  rescue InvalidRefResolution, UnknownRef
                     nil
                   end
                 end
 
-                subschema ||= begin
-                  schema.ref(schema_name_or_ref)
-                rescue InvalidRefResolution, UnknownRef
-                  nil
+                if default_mapping && default_mapping != property_value
+                  subschema ||= hash[default_mapping]
                 end
 
                 hash[property_value] = subschema
@@ -103,10 +115,7 @@ module JSONSchemer
             return result(instance, instance_location, keyword_location, false) unless instance.is_a?(Hash)
 
             property_name = value.fetch('propertyName')
-
-            return result(instance, instance_location, keyword_location, false) unless instance.key?(property_name)
-
-            property_value = instance.fetch(property_name)
+            property_value = instance[property_name]
             subschema = subschemas_by_property_value[property_value]
 
             return result(instance, instance_location, keyword_location, false) unless subschema
