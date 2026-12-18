@@ -1222,6 +1222,63 @@ class OpenAPITest < Minitest::Test
     refute(JSONSchemer.openapi(draft202012_nested_explicit_document.merge('jsonSchemaDialect' => draft4_dialect)).ref('#/components/schemas/draft202012_exclusive_maximum/$defs/draft4_exclusive_maximum').valid?(1))
   end
 
+  def test_cross_version_json_schema_dialects
+    openapi = {
+      'info' => {
+        'title' => 'test document',
+        'version' => '0.0.1'
+      },
+      'components' => {
+        'schemas' => {
+          'valid_31_deprecated_32' => {
+            'example' => {}
+          },
+          'valid_32_invalid_31' => {
+            'discriminator' => {
+              'propertyName' => 'idk',
+              'defaultMapping' => 'idk'
+            }
+          },
+          'invalid_both' => {
+            'xml' => {
+              'invalid' => true
+            }
+          }
+        }
+      }
+    }
+
+    def deprecated?(schema)
+      schema.validate_schema(:output_format => 'basic').fetch('annotations').any? do
+        _1.fetch('keywordLocation') == '/allOf/1/$ref/properties/example/deprecated'
+      end
+    end
+
+    openapi31 = JSONSchemer.openapi(openapi.merge('openapi' => '3.1.0'))
+    assert(openapi31.schema('valid_31_deprecated_32').valid_schema?)
+    refute(deprecated?(openapi31.schema('valid_31_deprecated_32')))
+    refute(openapi31.schema('valid_32_invalid_31').valid_schema?)
+    refute(openapi31.schema('invalid_both').valid_schema?)
+
+    openapi32 = JSONSchemer.openapi(openapi.merge('openapi' => '3.2.0'))
+    assert(openapi32.schema('valid_31_deprecated_32').valid_schema?)
+    assert(deprecated?(openapi32.schema('valid_31_deprecated_32')))
+    assert(openapi32.schema('valid_32_invalid_31').valid_schema?)
+    refute(openapi32.schema('invalid_both').valid_schema?)
+
+    openapi31_dialect32 = JSONSchemer.openapi(openapi.merge('openapi' => '3.1.0', 'jsonSchemaDialect' => JSONSchemer::OpenAPI32::BASE_URI.to_s))
+    assert(openapi31_dialect32.schema('valid_31_deprecated_32').valid_schema?)
+    assert(deprecated?(openapi31_dialect32.schema('valid_31_deprecated_32')))
+    assert(openapi31_dialect32.schema('valid_32_invalid_31').valid_schema?)
+    refute(openapi31_dialect32.schema('invalid_both').valid_schema?)
+
+    openapi32_dialect31 = JSONSchemer.openapi(openapi.merge('openapi' => '3.2.0', 'jsonSchemaDialect' => JSONSchemer::OpenAPI31::BASE_URI.to_s))
+    assert(openapi32_dialect31.schema('valid_31_deprecated_32').valid_schema?)
+    refute(deprecated?(openapi32_dialect31.schema('valid_31_deprecated_32')))
+    refute(openapi32_dialect31.schema('valid_32_invalid_31').valid_schema?)
+    refute(openapi32_dialect31.schema('invalid_both').valid_schema?)
+  end
+
   multi_version_test(:schemas) do |version, meta_schema|
     discriminator_schema = {
       'oneOf' => [

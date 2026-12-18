@@ -4,6 +4,7 @@ module JSONSchemer
     module Document
       # http://json-schema.org/blog/posts/validating-openapi-and-json-schema
       DIALECTS = [
+        OpenAPI32::BASE_URI.to_s,
         OpenAPI31::BASE_URI.to_s,
         Draft202012::BASE_URI.to_s,
         Draft201909::BASE_URI.to_s,
@@ -1539,19 +1540,6 @@ module JSONSchemer
           }
         }
       }
-
-      SCHEMAS = OpenAPI31::Meta::SCHEMAS
-        .merge(Draft202012::Meta::SCHEMAS)
-        .merge(Draft201909::Meta::SCHEMAS)
-        .merge(
-          URI('https://spec.openapis.org/oas/3.1/schema/2022-10-07') => SCHEMA,
-          OpenAPI31::BASE_URI => OpenAPI31::SCHEMA,
-          Draft202012::BASE_URI => Draft202012::SCHEMA,
-          Draft201909::BASE_URI => Draft201909::SCHEMA,
-          Draft7::BASE_URI.dup.tap { |uri| uri.fragment = nil } => Draft7::SCHEMA,
-          Draft6::BASE_URI.dup.tap { |uri| uri.fragment = nil } => Draft6::SCHEMA,
-          Draft4::BASE_URI.dup.tap { |uri| uri.fragment = nil } => Draft4::SCHEMA
-        )
     end
   end
 end

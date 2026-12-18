@@ -59,9 +59,9 @@ require 'json_schemer/openapi32/vocab'
 require 'json_schemer/openapi31/meta'
 require 'json_schemer/openapi31/vocab/base'
 require 'json_schemer/openapi31/vocab'
-require 'json_schemer/openapi32/document'
-require 'json_schemer/openapi31/document'
 require 'json_schemer/openapi30/document'
+require 'json_schemer/openapi31/document'
+require 'json_schemer/openapi32/document'
 require 'json_schemer/openapi30/meta'
 require 'json_schemer/openapi30/vocab/base'
 require 'json_schemer/openapi30/vocab'
@@ -242,7 +242,7 @@ module JSONSchemer
     def openapi31_document
       @openapi31_document ||= Schema.new(
         OpenAPI31::Document::SCHEMA_BASE,
-        :ref_resolver => OpenAPI31::Document::SCHEMAS.to_proc,
+        :ref_resolver => OpenAPI32::Document::SCHEMAS.to_proc,
         :regexp_resolver => 'ecma'
       )
     end
