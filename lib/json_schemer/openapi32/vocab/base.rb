@@ -3,6 +3,23 @@ module JSONSchemer
   module OpenAPI32
     module Vocab
       module Base
+        class Components < Keyword
+          def parse
+            value.each_with_object({}) do |(key, value), out|
+              keyword_class = key == 'schemas' ? Schemas : JSONSchemer::Schema::UNKNOWN_KEYWORD_CLASS
+              out[key] = keyword_class.new(value, self, key, schema)
+            end
+          end
+        end
+
+        class Schemas < Keyword
+          def parse
+            value.each_with_object({}) do |(key, subschema), out|
+              out[key] = subschema(subschema, key)
+            end
+          end
+        end
+
         class AllOf < Draft202012::Vocab::Applicator::AllOf
           attr_accessor :skip_ref_once
 

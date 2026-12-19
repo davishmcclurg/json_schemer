@@ -1656,4 +1656,72 @@ class OpenAPITest < Minitest::Test
     assert(schemer.valid?({ 'petType' => 'Lizard', 'lovesRocks' => true, 'lenient' => true }))
     refute(schemer.valid?({ 'petType' => 'StrictLizard', 'lovesRocks' => true, 'lenient' => true }))
   end
+
+  def test_openapi32_self
+    # https://swagger.io/specification/v3.2/#appendix-f-examples-of-base-uri-determination-and-reference-resolution
+    openapi1 = {
+      'openapi' => '3.2.0',
+      '$self' => 'https://example.com/api/openapi',
+      'info' => '',
+      'title' => 'Example API',
+      'version' => '1.0',
+      'paths' => {
+        '/foo' => {
+          'get' => {
+            'requestBody' => {
+              '$ref' => 'shared/foo#/components/requestBodies/Foo'
+            }
+          }
+        }
+      }
+    }
+
+    openapi2 = {
+      'openapi' => '3.2.0',
+      '$self' => 'https://example.com/api/shared/foo',
+      'info' => '',
+      'title' => 'Shared components for all APIs',
+      'version' => '1.0',
+      'components' => {
+        'requestBodies' => {
+          'Foo' => {
+            'content' => {
+              'application/json' => {
+                'schema' => {
+                  '$ref' => '../schemas/foo'
+                }
+              }
+            }
+          }
+        },
+        'schemas' => {
+          'Foo' => {
+            '$id' => 'https://example.com/api/schemas/foo',
+            'properties' => {
+              'bar' => {
+                '$ref' => 'bar'
+              }
+            }
+          },
+          'Bar' => {
+            '$id' => 'https://example.com/api/schemas/bar',
+            'type' => 'string'
+          }
+        }
+      }
+    }
+
+    refs = {
+      URI('https://example.com/api/shared/foo') => openapi2
+    }
+
+
+    document1 = JSONSchemer.openapi(openapi1, :ref_resolver => refs.to_proc)
+    path_request_body = document1.ref('#/paths/~1foo/get/requestBody')
+    component_request_body = path_request_body.parsed['$ref'].ref_schema
+    content_schema = component_request_body.fetch('content').fetch('application/json').fetch('schema').parsed_schema
+
+    assert(content_schema.valid?({ 'bar' => '1' }))
+    refute(content_schema.valid?({ 'bar' => 1 }))
+  end
 end

@@ -4,6 +4,7 @@ module JSONSchemer
     module Vocab
       # https://spec.openapis.org/oas/latest.html#schema-object
       BASE = {
+        'components' => Base::Components,
         # https://spec.openapis.org/oas/latest.html#discriminator-object
         'discriminator' => Base::Discriminator,
         'allOf' => Base::AllOf,
