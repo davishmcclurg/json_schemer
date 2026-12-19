@@ -43,11 +43,18 @@ module JSONSchemer
       }
     }.freeze
 
+    HEX_ESCAPES = %i[hex utf8_hex].freeze
+
     class << self
       def ruby_equivalent(pattern)
         Regexp::Scanner.scan(pattern).map do |type, token, text|
           Syntax::SYNTAX.check!(*Syntax::SYNTAX.normalize(type, token))
-          RUBY_EQUIVALENTS.dig(type, token) || text
+          if type == :escape && HEX_ESCAPES.include?(token)
+            # ruby reads \x80-\xFF as utf-8 bytes; ecma reads each \xHH as a code point
+            text.gsub(/\\x(\h{1,2})/) { format('\\u%04X', $1.hex) }
+          else
+            RUBY_EQUIVALENTS.dig(type, token) || text
+          end
         rescue Regexp::Syntax::NotImplementedError
           raise InvalidEcmaRegexp, "invalid token #{text.inspect} (#{type}:#{token}) in #{pattern.inspect}"
         end.join
