@@ -1033,6 +1033,16 @@ class JSONSchemerTest < Minitest::Test
     end
   end
 
+  def test_unique_items_compares_numbers_by_value
+    schemer = JSONSchemer.schema({ 'uniqueItems' => true })
+
+    refute(schemer.valid?([1, 1.0]))
+    refute(schemer.valid?([[1], [1.0]]))
+    refute(schemer.valid?([{ 'a' => 1 }, { 'a' => 1.0 }]))
+    assert(schemer.valid?([1, 1.5, '1', true, [1], { 'a' => 1 }]))
+    assert(schemer.valid?([1, Float::INFINITY]))
+  end
+
 private
 
   def annotation(result, keyword_location)
