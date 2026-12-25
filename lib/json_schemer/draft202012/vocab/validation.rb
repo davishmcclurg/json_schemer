@@ -193,7 +193,23 @@ module JSONSchemer
           end
 
           def validate(instance, instance_location, keyword_location, _context)
-            result(instance, instance_location, keyword_location, !instance.is_a?(Array) || value == false || instance.size == instance.uniq.size)
+            result(instance, instance_location, keyword_location, !instance.is_a?(Array) || value == false || instance.size == instance.uniq { |item| normalize(item) }.size)
+          end
+
+        private
+
+          # `uniq` uses `eql?`, but `1` and `1.0` are the same number in JSON Schema
+          def normalize(item)
+            case item
+            when Float
+              item.finite? && item == item.to_i ? item.to_i : item
+            when Array
+              item.map { |value| normalize(value) }
+            when Hash
+              item.transform_values { |value| normalize(value) }
+            else
+              item
+            end
           end
         end
 
