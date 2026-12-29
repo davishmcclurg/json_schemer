@@ -82,6 +82,25 @@ class JSONSchemerTest < Minitest::Test
     assert_equal({ 'missing_keys' => ['a'] }, error.fetch('details'))
   end
 
+  def test_dependent_required_reports_missing_keys_on_the_object
+    schema = JSONSchemer.schema({ 'dependentRequired' => { 'id' => ['type', 'name', 'size'] } })
+    error = schema.validate({ 'id' => '2', 'name' => 'book' }).first
+    assert_equal('dependentRequired', error.fetch('type'))
+    assert_equal('', error.fetch('data_pointer'))
+    assert_equal({ 'missing_keys' => ['type', 'size'] }, error.fetch('details'))
+    assert_equal('object at root is missing required properties: type, size', error.fetch('error'))
+
+    summary = schema.validate({ 'id' => '2' }, :output_format => 'verbose').fetch('errors').first
+    assert_equal('object at root is missing required `dependentRequired` properties', summary.fetch('error'))
+  end
+
+  def test_dependent_required_preserves_the_trigger_in_the_keyword_location
+    schema = JSONSchemer.schema({ 'properties' => { 'item' => { 'dependentRequired' => { 'id' => ['type'] } } } })
+    error = schema.validate({ 'item' => { 'id' => '2' } }, :output_format => 'detailed')
+    assert_equal('/item', error.fetch('instanceLocation'))
+    assert_equal('/properties/item/dependentRequired/id', error.fetch('keywordLocation'))
+  end
+
   def test_string_keys_option_trusts_schema_keys
     schema = JSONSchemer.schema({ :type => 'integer' }, :string_keys => true)
 
