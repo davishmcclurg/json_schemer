@@ -267,8 +267,10 @@ module JSONSchemer
         end
 
         class DependentRequired < Keyword
-          def error(formatted_instance_location:, **)
-            "object at #{formatted_instance_location} is missing required `dependentRequired` properties"
+          def error(formatted_instance_location:, details:, **)
+            return "object at #{formatted_instance_location} is missing required `dependentRequired` properties" unless details
+
+            "object at #{formatted_instance_location} is missing required properties: #{details.fetch('missing_keys').join(', ')}"
           end
 
           def validate(instance, instance_location, keyword_location, _context)
@@ -279,7 +281,8 @@ module JSONSchemer
             nested = value.select do |key, _required_keys|
               instance.key?(key)
             end.map do |key, required_keys|
-              result(instance, join_location(instance_location, key), join_location(keyword_location, key), (required_keys - existing_keys).none?)
+              missing_keys = required_keys - existing_keys
+              result(instance, instance_location, join_location(keyword_location, key), missing_keys.none?, :details => { 'missing_keys' => missing_keys })
             end
 
             result(instance, instance_location, keyword_location, nested.all?(&:valid), nested)
