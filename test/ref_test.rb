@@ -262,6 +262,24 @@ class RefTest < Minitest::Test
     refute(schema.valid?({ 'foo' => 1 }))
   end
 
+  def test_it_does_not_decode_plus_signs_in_json_pointer_refs_as_spaces
+    schema = JSONSchemer.schema({
+      'properties' => {
+        'plus' => { '$ref' => '#/definitions/application~1vnd.api+json' },
+        'encoded_plus' => { '$ref' => '#/definitions/application~1vnd.api%2Bjson' },
+        'encoded_space' => { '$ref' => '#/definitions/application~1vnd.api%20json' }
+      },
+      'definitions' => {
+        'application/vnd.api+json' => { 'type' => 'string' },
+        'application/vnd.api json' => { 'type' => 'integer' }
+      }
+    })
+    assert(schema.valid?({ 'plus' => 'x', 'encoded_plus' => 'x', 'encoded_space' => 1 }))
+    refute(schema.valid?({ 'plus' => 1 }))
+    refute(schema.valid?({ 'encoded_plus' => 1 }))
+    refute(schema.valid?({ 'encoded_space' => 'x' }))
+  end
+
   def test_it_handles_spaces_in_schema_path
     schema = JSONSchemer.schema(Pathname.new(__dir__).join('schemas', 'sp ce', 'sp ce.json'))
     assert schema.valid?('yes')
